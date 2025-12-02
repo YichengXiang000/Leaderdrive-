@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>绿的谐波 2026 马年新春年会</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Confetti 礼花特效库 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- 配置 Tailwind 主题色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'festive-red': '#D6000F',   /* 正红 */
+                        'deep-red': '#780000',      /* 深红背景 */
+                        'leader-green': '#00d084',  /* 品牌绿 */
+                        'rich-gold': '#FFD700',     /* 纯金 */
+                        'soft-gold': '#FDE68A',     /* 淡金文字 */
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'shimmer': 'shimmer 2.5s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 全局样式 */
+        body {
+            font-family: "Microsoft YaHei", "Heiti SC", sans-serif;
+            background: radial-gradient(circle at center, #a30000 0%, #4a0000 100%);
+            color: #fff;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* 背景装饰纹理 (模拟剪纸/祥云) */
+        .bg-pattern {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image:
+                radial-gradient(#ffd700 1px, transparent 1px),
+                radial-gradient(#ffd700 1px, transparent 1px);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            opacity: 0.1;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 侧边装饰 - 电子春联风格 */
+        .couplet {
+            position: fixed;
+            top: 15%;
+            width: 70px;
+            padding: 20px 10px;
+            background: rgba(120, 0, 0, 0.8);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 2;
+            color: #FFD700;
+            font-weight: bold;
+            font-size: 24px;
+            line-height: 1.5;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            font-family: "KaiTi", "STKaiti", serif; /* 楷体更具年味 */
+        }
+        .couplet.left { left: 20px; }
+        .couplet.right { right: 20px; }
+
+        /* 标题特效 - 流光金 */
+        .title-gold {
+            background: linear-gradient(90deg, #FFD700, #FFF, #FFD700);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: shimmer 3s linear infinite;
+        }
+
+        /* 滚轮容器 - 红金配色 */
+        .reel-container {
+            width: 300px;
+            box-sizing: content-box;
+            height: 120px;
+            overflow: hidden;
+
+            background: linear-gradient(180deg, #990000 0%, #660000 100%);
+            border: 4px solid #FFD700;
+            border-radius: 12px;
+
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0,0,0,0.5);
+            position: relative;
+            cursor: pointer;
+            display: block;
+            transition: transform 0.2s;
+        }
+
+        .reel-container:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+        }
+
+        /* 滚轮中间的高亮框 - 模拟腰封 */
+        .reel-container::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 0; right: 0;
+            height: 120px;
+            transform: translateY(-50%);
+            border-top: 1px solid rgba(255, 215, 0, 0.5);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.5);
+            /* 两侧装饰 */
+            background-image:
+                linear-gradient(90deg, rgba(255,215,0,0.3) 0%, transparent 20%, transparent 80%, rgba(255,215,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .reel-inner {
+            width: 100%;
+            transform: translateY(0);
+        }
+
+        .reel-item {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 900;
+            color: #FFF;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            background-color: transparent;
+            user-select: none;
+            box-sizing: border-box;
+            border-bottom: 1px dashed rgba(255,215,0,0.2);
+        }
+
+        .reel-item.rolling {
+            color: #FFD700;
+            filter: blur(1px);
+        }
+
+        /* 选中状态 - 金光闪闪 */
+        .border-green-500 {
+            border-color: #5eff00 !important; /* 仍然用一点绿色表示成功，或者纯金 */
+            box-shadow: 0 0 50px #FFD700 !important;
+            animation: pulse-border 1s infinite;
+        }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 20px #FFD700; }
+            50% { box-shadow: 0 0 50px #FFD700, 0 0 20px #FFF; }
+            100% { box-shadow: 0 0 20px #FFD700; }
+        }
+
+        /* 按钮样式 - 红色喜庆按钮 */
+        .festival-btn {
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border: 2px solid #FFF;
+            color: #8B0000;
+            box-shadow: 0 5px 0 #b45309, 0 10px 10px rgba(0,0,0,0.3);
+            transition: all 0.1s;
+            text-transform: uppercase;
+            font-weight: 900;
+        }
+        .festival-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #b45309, 0 15px 20px rgba(255, 215, 0, 0.4);
+            background: linear-gradient(to bottom, #FFF, #FFD700);
+        }
+        .festival-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b45309;
+        }
+        .festival-btn:disabled {
+            background: #555;
+            color: #aaa;
+            border-color: #777;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 中奖卡片 - 红包样式 */
+        .winner-card {
+            background: linear-gradient(135deg, #cc0000, #990000);
+            border: 2px solid #FFD700;
+            padding: 20px;
+            border-radius: 12px;
+            position: relative;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            transform: translateY(0);
+            transition: transform 0.3s;
+        }
+        .winner-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            z-index: 10;
+        }
+        /* 顶部半圆装饰 (像红包口) */
+        .winner-card::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: 50%; transform: translateX(-50%);
+            width: 40px; height: 20px;
+            background: #FFD700;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- 1. 背景纹理 -->
+    <div class="bg-pattern"></div>
+
+    <!-- 2. 侧边对联 -->
+    <div class="couplet left">
+        <span>精</span><span>密</span><span>传</span><span>动</span>
+        <span class="mt-4 text-leader-green text-3xl">🤖</span>
+        <span>引</span><span>领</span><span>未</span><span>来</span>
+    </div>
+    <div class="couplet right">
+        <span>马</span><span>到</span><span>成</span><span>功</span>
+        <span class="mt-4 text-leader-green text-3xl">🐎</span>
+        <span>再</span><span>创</span><span>辉</span><span>煌</span>
+    </div>
+
+    <!-- 3. 内容层 -->
+    <div id="app" class="w-full max-w-7xl flex flex-col items-center z-10 p-8 relative">
+
+        <!-- 头部 LOGO -->
+        <div class="text-center mb-8 mt-2 animate-float">
+            <div class="inline-flex items-center justify-center bg-black/30 px-6 py-2 rounded-full border border-leader-green/50 mb-4 backdrop-blur-sm">
+                <span class="text-leader-green font-bold tracking-widest mr-2">LEADERDRIVE</span>
+                <span class="text-white text-sm opacity-80">绿的谐波</span>
+            </div>
+            <h1 class="text-6xl md:text-8xl font-black title-gold mb-2 tracking-wider" style="font-family: 'KaiTi', serif;">新春大抽奖</h1>
+            <p class="text-xl md:text-2xl text-soft-gold font-bold tracking-[0.5em] mt-2">2026 丙午马年 · 谐波奋进</p>
+        </div>
+
+        <!-- 奖项选择 -->
+        <div id="prize-buttons" class="flex flex-wrap justify-center gap-8 mb-10"></div>
+
+        <!-- 状态提示 -->
+        <div class="relative mb-10">
+            <div class="bg-red-900/80 border-2 border-gold rounded-full px-10 py-3 shadow-[0_0_20px_rgba(255,215,0,0.3)]">
+                <p id="status-message" class="text-2xl font-bold text-gold">🎉 迎新春，纳万福，准备抽奖！ 🎉</p>
+            </div>
+        </div>
+
+        <!-- 滚轮展示区域 -->
+        <div id="reels-display" class="flex flex-wrap justify-center gap-8 mb-16 min-h-[150px]"></div>
+
+        <!-- 中奖结果总结 (单轮) -->
+        <div id="summary-section" class="w-full max-w-6xl hidden animate-fade-in-up">
+            <div class="bg-red-900/90 backdrop-blur-md p-1 rounded-2xl border-2 border-gold relative overflow-hidden shadow-2xl">
+                <!-- 装饰角 -->
+                <div class="absolute top-0 left-0 w-16 h-16 border-t-4 border-l-4 border-gold rounded-tl-xl"></div>
+                <div class="absolute top-0 right-0 w-16 h-16 border-t-4 border-r-4 border-gold rounded-tr-xl"></div>
+                <div class="absolute bottom-0 left-0 w-16 h-16 border-b-4 border-l-4 border-gold rounded-bl-xl"></div>
+                <div class="absolute bottom-0 right-0 w-16 h-16 border-b-4 border-r-4 border-gold rounded-br-xl"></div>
+
+                <div class="p-10">
+                    <div class="text-center mb-8 pb-4 border-b border-white/10">
+                        <h3 class="text-4xl font-bold text-gold flex justify-center items-center gap-4">
+                            <span>🧧</span> <span id="round-title">本轮中奖名单</span> <span>🧧</span>
+                        </h3>
+                    </div>
+
+                    <div id="winner-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+
+                    <div class="mt-12 text-center">
+                        <button id="next-prize-btn" class="festival-btn px-12 py-4 text-2xl rounded-full tracking-widest hidden">
+                            继续抽取下一奖项
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最终总名单展示 -->
+        <div id="grand-summary-section" class="w-full max-w-7xl hidden">
+            <div class="bg-red-950/95 backdrop-blur-xl p-2 rounded-2xl border-4 border-gold relative overflow-hidden shadow-[0_0_100px_rgba(255,0,0,0.5)]">
+                <div class="p-12 text-center">
+                    <h2 class="text-6xl font-black text-gold mb-12 tracking-widest title-gold" style="font-family: 'KaiTi', serif;">🏆 2026 年度荣誉总榜 🏆</h2>
+
+                    <div id="grand-list-container" class="space-y-16">
+                        <!-- 动态填充 -->
+                    </div>
+
+                    <div class="mt-20 border-t border-white/10 pt-8">
+                        <p class="text-gold text-lg font-bold tracking-[0.5em]">LEADERDRIVE · 绿的谐波</p>
+                        <p class="text-white/50 text-sm mt-2">Precision Innovation Future</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal-container" class="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 hidden">
+        <div class="bg-red-900 border-2 border-gold p-8 rounded-2xl shadow-2xl max-w-md w-full mx-4 text-center">
+            <h4 class="text-3xl font-bold mb-4 text-gold" id="modal-title">提示</h4>
+            <p id="modal-body" class="mb-8 text-white text-lg"></p>
+            <button onclick="closeModal()" class="festival-btn px-8 py-2 rounded-full">确 定</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 逻辑部分保持不变，适配新的 CSS 类名 ---
+        const PRIZE_CONFIG = JSON.parse('{{ prize_config | tojson | safe }}');
+        const ALL_EMPLOYEE_NAMES = JSON.parse('{{ all_employees | tojson | safe }}');
+
+        const ITEM_HEIGHT = 120;
+        const API_BASE = '/api';
+
+        let currentPrizeLevel = null;
+        let currentWinners = [];
+        let winnerDetails = [];
+        let reels = [];
+        let reelsToStop = 0;
+        let prizeIndex = 0;
+        let allRoundWinners = {'3rd': [], '2nd': [], '1st': []};
+
+        // 键盘控制状态
+        let isRolling = false;
+        let isDrawFinished = false;
+        let canStartNextLevel = false;
+        let isGrandSummaryShown = false;
+
+        function showModal(title, body) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = body;
+            document.getElementById('modal-container').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+        }
+
+        function fireConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 60 };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+
+                // 红金配色礼花
+                confetti(Object.assign({}, defaults, {
+                    particleCount,
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    colors: ['#D6000F', '#FFD700', '#FFFFFF']
+                }));
+                confetti(Object.assign({}, defaults, {
+                    particleCount,
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    colors: ['#D6000F', '#FFD700', '#FFFFFF']
+                }));
+            }, 250);
+        }
+
+        function renderPrizeButtons() {
+            const container = document.getElementById('prize-buttons');
+            container.innerHTML = '';
+            const orderedLevels = ['3rd', '2nd', '1st'];
+
+            orderedLevels.forEach(level => {
+                const config = PRIZE_CONFIG[level];
+                const button = document.createElement('button');
+                button.id = `btn-${level}`;
+                button.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <span class="text-sm font-normal mb-1 text-red-800">点击抽取</span>
+                        <span class="text-2xl font-black">${config.name}</span>
+                        <span class="text-xs mt-1 text-red-900 bg-white/30 px-2 rounded-full">${config.count} 名</span>
+                    </div>
+                `;
+                button.className = 'festival-btn w-40 h-32 rounded-xl shadow-lg transform transition active:scale-95 disabled:opacity-50';
+                button.onclick = () => startDraw(level);
+                container.appendChild(button);
+            });
+            disableAllDrawButtons(true);
+            const firstButton = document.getElementById('btn-3rd');
+            if(firstButton) firstButton.disabled = false;
+        }
+
+        function disableAllDrawButtons(state) {
+             document.querySelectorAll('#prize-buttons button').forEach(btn => btn.disabled = state);
+        }
+
+        function renderReels(count) {
+            const display = document.getElementById('reels-display');
+            display.innerHTML = '';
+            reels = [];
+
+            for (let i = 0; i < count; i++) {
+                const container = document.createElement('div');
+                container.className = 'reel-container';
+                container.id = `reel-container-${i}`;
+
+                container.onclick = (e) => {
+                    if (i === prizeIndex && reelsToStop > 0) {
+                        e.stopPropagation();
+                        stopReel(i);
+                    }
+                };
+
+                const reelInner = document.createElement('div');
+                reelInner.className = 'reel-inner rolling';
+                reelInner.id = `reel-inner-${i}`;
+
+                let contentHTML = '';
+                const displayList = ALL_EMPLOYEE_NAMES.concat(ALL_EMPLOYEE_NAMES).concat(ALL_EMPLOYEE_NAMES).concat(ALL_EMPLOYEE_NAMES);
+                displayList.forEach(name => {
+                    contentHTML += `<div class="reel-item">${name}</div>`;
+                });
+                reelInner.innerHTML = contentHTML;
+
+                container.appendChild(reelInner);
+                display.appendChild(container);
+                reels.push(reelInner);
+            }
+        }
+
+        function updateStatus(message, colorClass = 'text-gold') {
+            const el = document.getElementById('status-message');
+            el.className = `text-2xl font-bold ${colorClass}`;
+            el.textContent = message;
+        }
+
+        async function startDraw(level) {
+            if (ALL_EMPLOYEE_NAMES.length === 0) {
+                 showModal("错误", "未找到员工名单数据。");
+                 return;
+            }
+
+            disableAllDrawButtons(true);
+            currentPrizeLevel = level;
+            updateStatus(`正在打乱名单... 抽取 ${PRIZE_CONFIG[level].name}`, 'text-gold');
+            document.getElementById('summary-section').classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE}/start_draw/${level}`, { method: 'POST' });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showModal("错误", data.message);
+                    disableAllDrawButtons(false);
+                    return;
+                }
+
+                currentWinners = data.winners;
+                winnerDetails = data.winner_details;
+                reelsToStop = data.count;
+                prizeIndex = 0;
+                allRoundWinners[level] = winnerDetails;
+
+                updateStatus(`好运流转中！`, 'text-white animate-pulse');
+
+                renderReels(data.count);
+                startRolling();
+
+                isRolling = true;
+                isDrawFinished = false;
+                canStartNextLevel = false;
+
+            } catch (error) {
+                showModal("网络错误", "无法连接到服务器。");
+                disableAllDrawButtons(false);
+            }
+        }
+
+        function startRolling() {
+            const totalEmployees = ALL_EMPLOYEE_NAMES.length;
+            const scrollDistance = totalEmployees * ITEM_HEIGHT;
+
+            reels.forEach((reel, index) => {
+                reel.getAnimations().forEach(anim => anim.cancel());
+                const speed = 3.0 + Math.random() * 1.0;
+                const duration = scrollDistance / speed;
+                reel.animate([
+                    { transform: 'translateY(0px)' },
+                    { transform: `translateY(${-scrollDistance}px)` }
+                ], {
+                    duration: duration,
+                    iterations: Infinity,
+                    easing: 'linear',
+                    id: 'fast-roll'
+                });
+            });
+        }
+
+        function stopReel(reelIndex) {
+            if (reelIndex >= reels.length) return;
+            const reelToStop = reels[reelIndex];
+            const winnerName = currentWinners[reelIndex];
+
+            reelToStop.getAnimations().forEach(anim => anim.cancel());
+
+            let winnerIdx = ALL_EMPLOYEE_NAMES.indexOf(winnerName);
+            if (winnerIdx === -1) winnerIdx = 0;
+
+            const offsetForCopy = ALL_EMPLOYEE_NAMES.length * 1;
+            const targetIndex = offsetForCopy + winnerIdx;
+            const targetY = -(targetIndex * ITEM_HEIGHT);
+
+            reelToStop.style.transition = 'none';
+            reelToStop.style.transform = `translateY(${targetY}px)`;
+
+            const items = reelToStop.querySelectorAll('.reel-item');
+            items.forEach(item => item.classList.remove('rolling'));
+
+            reelToStop.parentElement.classList.add('border-green-500');
+            prizeIndex++;
+
+            confetti({ particleCount: 30, spread: 60, origin: { y: 0.7 }, colors: ['#D6000F', '#FFD700'] });
+
+            confirmWinners().then(() => {
+                if (prizeIndex < reelsToStop) {
+                    updateStatus(`恭喜 ${winnerName}！`, 'text-gold');
+                } else {
+                    isRolling = false;
+                    isDrawFinished = true;
+                    fireConfetti();
+                    finishDrawRound();
+                }
+            });
+        }
+
+        async function confirmWinners() {
+             try {
+                await fetch(`${API_BASE}/confirm_winners`, { method: 'POST' });
+             } catch (e) { console.error(e); }
+        }
+
+        function finishDrawRound() {
+            updateStatus(`🎉 恭喜以上中奖者！ 🎉`, 'text-gold');
+            const winnerListDiv = document.getElementById('winner-list');
+            winnerListDiv.innerHTML = '';
+
+            winnerDetails.forEach(winner => {
+                const card = document.createElement('div');
+                card.className = 'winner-card group';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="bg-black/20 px-2 py-1 rounded text-sm text-gold font-mono">${winner.id}</span>
+                        <span class="text-xs text-white/80">${winner.dept}</span>
+                    </div>
+                    <p class="text-3xl font-bold text-white mt-1">${winner.name}</p>
+                `;
+                winnerListDiv.appendChild(card);
+            });
+
+            document.getElementById('summary-section').classList.remove('hidden');
+
+            const nextLevelMap = {'3rd': '2nd', '2nd': '1st', '1st': null};
+            const nextLevel = nextLevelMap[currentPrizeLevel];
+            const btn = document.getElementById('next-prize-btn');
+
+            if (nextLevel) {
+                btn.textContent = `>>> 开启 ${PRIZE_CONFIG[nextLevel].name} ！！！`;
+                btn.classList.remove('hidden');
+                canStartNextLevel = true;
+                btn.onclick = () => { startNextLevel(nextLevel); };
+            } else {
+                btn.textContent = `>>> 查看年度总榜 `;
+                btn.classList.remove('hidden');
+                canStartNextLevel = true;
+                btn.onclick = () => { showGrandSummary(); };
+            }
+        }
+
+        function startNextLevel(nextLevel) {
+            const btn = document.getElementById('next-prize-btn');
+            btn.classList.add('hidden');
+            document.getElementById('reels-display').innerHTML = '';
+            startDraw(nextLevel);
+        }
+
+        function showGrandSummary() {
+            if (isGrandSummaryShown) return;
+            isGrandSummaryShown = true;
+
+            document.getElementById('prize-buttons').classList.add('hidden');
+            document.getElementById('reels-display').classList.add('hidden');
+            document.getElementById('summary-section').classList.add('hidden');
+            document.getElementById('status-message').parentElement.parentElement.classList.add('hidden');
+
+            const container = document.getElementById('grand-list-container');
+            container.innerHTML = '';
+
+            const displayOrder = ['1st', '2nd', '3rd'];
+
+            displayOrder.forEach(level => {
+                const winners = allRoundWinners[level];
+                if (winners && winners.length > 0) {
+                    const section = document.createElement('div');
+
+                    const titleColor = level === '1st' ? 'text-gold' : 'text-white';
+                    const titleIcon = level === '1st' ? '👑' : (level === '2nd' ? '🥈' : '🥉');
+                    const bgClass = level === '1st' ? 'bg-red-800/50 border-gold' : 'bg-white/5 border-white/10';
+
+                    let html = `
+                        <div class="flex items-center mb-6">
+                            <span class="mr-3 text-4xl">${titleIcon}</span>
+                            <h3 class="${titleColor} text-3xl font-black tracking-widest border-b-2 border-gold pb-1">${PRIZE_CONFIG[level].name}</h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    `;
+
+                    winners.forEach(w => {
+                        html += `
+                            <div class="${bgClass} border p-4 rounded-xl flex items-center space-x-4 shadow-lg hover:scale-105 transition-transform duration-300">
+                                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-gold to-red-600 flex items-center justify-center font-bold text-white text-xl shadow-md">
+                                    ${w.name[0]}
+                                </div>
+                                <div>
+                                    <p class="text-2xl font-bold text-white">${w.name}</p>
+                                    <p class="text-sm text-gold/80 font-mono">${w.id} | ${w.dept}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `</div>`;
+                    section.innerHTML = html;
+                    container.appendChild(section);
+                }
+            });
+
+            const grandSection = document.getElementById('grand-summary-section');
+            grandSection.classList.remove('hidden');
+            grandSection.classList.add('animate-fade-in-up');
+
+            fireConfetti();
+        }
+
+        // 键盘监听
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!currentPrizeLevel && !isGrandSummaryShown) {
+                    const firstBtn = document.getElementById('btn-3rd');
+                    if (firstBtn && !firstBtn.disabled) startDraw('3rd');
+                    return;
+                }
+                if (isRolling && !isDrawFinished) {
+                    if (prizeIndex < reelsToStop) stopReel(prizeIndex);
+                    return;
+                }
+                if (isDrawFinished && canStartNextLevel && !isGrandSummaryShown) {
+                    const nextLevelMap = {'3rd': '2nd', '2nd': '1st', '1st': null};
+                    const nextLevel = nextLevelMap[currentPrizeLevel];
+                    if (nextLevel) startNextLevel(nextLevel);
+                    else showGrandSummary();
+                    return;
+                }
+            } else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+                e.preventDefault();
+                const scrollAmount = 150;
+                if (e.code === 'ArrowUp') window.scrollBy({ top: -scrollAmount, behavior: 'smooth' });
+                else window.scrollBy({ top: scrollAmount, behavior: 'smooth' });
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', renderPrizeButtons);
+    </script>
+</body>
+</html>
